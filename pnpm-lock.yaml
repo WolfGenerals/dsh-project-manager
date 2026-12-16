@@ -1,0 +1,81 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      linguist-js:
+        specifier: ^3.0.5
+        version: 3.0.5
+
+packages:
+
+  argparse@2.0.1:
+    resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
+
+  binary-extensions@3.2.0:
+    resolution: {integrity: sha512-DjR9rgAOMQn9TrUHzijJUtvoKviDRvFxuIyqZrubxHqRpQN9OzfXrrLivm7xb3q8oJSKsiuBor4bAS2wafLnVQ==}
+    engines: {node: '>=18.20'}
+
+  clone@2.1.2:
+    resolution: {integrity: sha512-3Pe/CF1Nn94hyhIYpjtiLhdCoEoz0DqQ+988E9gmeEdQZlojxnOb74wctFyuwWQHzqyf9X7C7MG8juUpqBJT8w==}
+    engines: {node: '>=0.8'}
+
+  common-path-prefix@3.0.0:
+    resolution: {integrity: sha512-QE33hToZseCH3jS0qN96O/bSh3kaw/h+Tq7ngyY9eWDUnTlTNUyqfqvCXioLe5Na5jFsL78ra/wuBU4iuEgd4w==}
+
+  ignore@7.0.18:
+    resolution: {integrity: sha512-bI/oTzsM5+A0ZoAToYlhqkGAsbmxf8P2umUxhZXW12h2OzBYmy5BqRITFzd7FIzbS7fK15X4t6JmyzXgzdel+g==}
+    engines: {node: '>= 4'}
+
+  isbinaryfile@6.0.0:
+    resolution: {integrity: sha512-2FN2B8MAqKv6d5TaKsLvMrwMcghxwHTpcKy0L5mhNbRqjNqo2++SpCqN6eG1lCC1GmTQgvrYJYXv2+Chvyevag==}
+    engines: {node: '>= 24.0.0'}
+
+  js-yaml@4.3.3:
+    resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
+    hasBin: true
+
+  linguist-js@3.0.5:
+    resolution: {integrity: sha512-SHSdy1L2ilu0oF80ZA9D17D203Hqzc9mKQv6P3ZnsAqDBoxdnuoEPJcvqanhmIV5WPPcZuuB3IP6LfDeHm6BmQ==}
+    engines: {node: '>=26', npm: '>=10'}
+    hasBin: true
+
+  node-cache@5.1.2:
+    resolution: {integrity: sha512-t1QzWwnk4sjLWaQAS8CHgOJ+RAfmHpxFWmc36IWTiWHQfs0w5JDMBS1b1ZxQteo0vVVuWJvIUKHDkkeK7vIGCg==}
+    engines: {node: '>= 8.0.0'}
+
+snapshots:
+
+  argparse@2.0.1: {}
+
+  binary-extensions@3.2.0: {}
+
+  clone@2.1.2: {}
+
+  common-path-prefix@3.0.0: {}
+
+  ignore@7.0.18: {}
+
+  isbinaryfile@6.0.0: {}
+
+  js-yaml@4.3.3:
+    dependencies:
+      argparse: 2.0.1
+
+  linguist-js@3.0.5:
+    dependencies:
+      binary-extensions: 3.2.0
+      common-path-prefix: 3.0.0
+      ignore: 7.0.18
+      isbinaryfile: 6.0.0
+      js-yaml: 4.3.3
+      node-cache: 5.1.2
+
+  node-cache@5.1.2:
+    dependencies:
+      clone: 2.1.2

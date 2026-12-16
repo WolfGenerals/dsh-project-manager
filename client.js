@@ -16,6 +16,8 @@ window.__ModuleLoader__.load({
 
     const NS = 'projectManager'
     const UI_KEY = 'dsh.projectManager.ui.v1'
+    const APPEARANCE_KEY = 'dsh.projectManager.appearance.v1'
+    const TAG_API = '/api/project-manager/tags'
     const UNGROUPED_ID = '__ungrouped__'
     const UNGROUPED_GROUP = '__ungrouped_group__'
     const RECENT_GROUP = '__recent_group__'
@@ -39,6 +41,14 @@ window.__ModuleLoader__.load({
       'project.sessionCountOne': '1 session',
       'project.sessionCount': '{count} sessions',
       'project.live': '{count} active',
+      'tags.generate': 'Generate language tags',
+      'tags.generatingNamed': 'Analysing {title}…',
+      'tags.error': "Couldn't generate tags. Try again.",
+      'tags.errorScan': "The project couldn't be scanned. Try again.",
+      'tags.errorNotFound': 'The project is no longer in the workspace list. Refresh and try again.',
+      'tags.errorUnavailable': 'The tag service is unavailable. Try again later.',
+      'tags.errorUnauthorized': "The tag service couldn't authenticate this page. Refresh and try again.",
+      'tags.noLanguage': 'No language was detected for this project.',
       'project.ungrouped': 'Ungrouped sessions',
       'project.ungroupedPath': 'Not in a registered project',
       'group.uncategorized': 'Other',
@@ -108,6 +118,14 @@ window.__ModuleLoader__.load({
       'project.sessionCountOne': '1 个会话',
       'project.sessionCount': '{count} 个会话',
       'project.live': '{count} 个进行中',
+      'tags.generate': '生成语言标签',
+      'tags.generatingNamed': '正在分析 {title}…',
+      'tags.error': '标签生成失败，请稍后重试。',
+      'tags.errorScan': '项目扫描失败，请稍后重试。',
+      'tags.errorNotFound': '项目已不在工作区列表中，请刷新后重试。',
+      'tags.errorUnavailable': '标签服务当前不可用，请稍后重试。',
+      'tags.errorUnauthorized': '标签服务鉴权失败，请刷新页面后重试。',
+      'tags.noLanguage': '没有识别到这个项目的编程语言。',
       'project.ungrouped': '未分组会话',
       'project.ungroupedPath': '不属于任何已登记项目',
       'group.uncategorized': '其他',
@@ -260,6 +278,20 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-label-primary);
 }
 .pm-icon-btn:disabled { opacity: 0.5; cursor: default; }
+.pm-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: pm-spin 800ms linear infinite;
+}
+@keyframes pm-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-spinner { animation: none; }
+}
 .pm-panel {
   flex: 1 1 auto;
   min-height: 0;
@@ -374,6 +406,11 @@ window.__ModuleLoader__.load({
   line-height: 1.45;
   word-break: break-word;
 }
+.pm-tag-notice {
+  flex: none;
+  padding: 0 calc(var(--dsh-sidebar-inline-padding, 8px) + 4px) 0 var(--dsh-sidebar-row-padding, 12px);
+}
+.pm-tag-notice .pm-error-banner { margin-bottom: 6px; }
 .pm-group { margin-top: 8px; }
 .pm-group:first-child { margin-top: 0; }
 .pm-group-head {
@@ -475,6 +512,13 @@ window.__ModuleLoader__.load({
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-tertiary);
 }
+.pm-lang-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--dsw-alias-brand-primary);
+}
 .pm-card-text {
   flex: 1;
   min-width: 0;
@@ -520,11 +564,35 @@ window.__ModuleLoader__.load({
 }
 .pm-card-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  row-gap: 4px;
   min-width: 0;
   font-size: 11px;
   color: var(--dsw-alias-label-secondary);
+}
+.pm-tag-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.pm-session-tags { margin-top: 4px; }
+.pm-tag-chip {
+  display: inline-block;
+  max-width: 100%;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+  color: var(--dsw-alias-brand-primary);
+  font-size: 10px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pm-live {
   display: inline-flex;
@@ -609,7 +677,31 @@ window.__ModuleLoader__.load({
   flex: 1;
   min-width: 0;
 }
+.pm-session-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pm-session-lang {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, var(--dsw-alias-bg-layer-2));
+  color: var(--dsw-alias-brand-primary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
 .pm-session-project-title {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -762,6 +854,48 @@ window.__ModuleLoader__.load({
       }
       return t('error.actionGeneric')
     }
+    const describeTagError = (error, t) => {
+      const code = error && error.code
+      if (code === 'no-languages') return t('tags.noLanguage')
+      if (code === 'not-found') return t('tags.errorNotFound')
+      if (code === 'unavailable') return t('tags.errorUnavailable')
+      if (code === 'unauthorized') return t('tags.errorUnauthorized')
+      if (code === 'scan-failed' || code === 'internal') return t('tags.errorScan')
+      return t('tags.error')
+    }
+    const requestTagScan = async (workspaceId) => {
+      const init = {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ workspaceId }),
+      }
+      let response
+      try {
+        const transport = typeof globalThis !== 'undefined' ? globalThis.__DSH_TRANSPORT__ : undefined
+        response = transport && typeof transport.fetch === 'function'
+          ? await transport.fetch(TAG_API, init)
+          : await fetch(TAG_API, init)
+      } catch (error) {
+        throw new Error(`tag scan request failed: ${messageOf(error)}`)
+      }
+      let body = null
+      try { body = await response.json() } catch { body = null }
+      if (!body || body.ok !== true) {
+        const error = new Error(
+          body && body.error && body.error.message
+            ? body.error.message
+            : `HTTP ${response.status}`,
+        )
+        error.code = body && body.error && body.error.code
+          ? body.error.code
+          : (response.status === 401 || response.status === 403
+            ? 'unauthorized'
+            : `http-${response.status}`)
+        error.status = response.status
+        throw error
+      }
+      return body.value || {}
+    }
     const useObservableSnapshot = (observable) => {
       const subscribe = React.useMemo(
         () => (
@@ -836,6 +970,38 @@ window.__ModuleLoader__.load({
         localStorage.setItem(UI_KEY, JSON.stringify(state))
       } catch {
         // A disabled or full localStorage only loses view preferences.
+      }
+    }
+    const loadAppearances = () => {
+      try {
+        if (typeof localStorage === 'undefined') return {}
+        const raw = localStorage.getItem(APPEARANCE_KEY)
+        if (!raw) return {}
+        const parsed = JSON.parse(raw)
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+        const result = {}
+        for (const [workspaceId, value] of Object.entries(parsed)) {
+          if (!value || typeof value !== 'object') continue
+          const tags = Array.isArray(value.tags)
+            ? value.tags
+              .filter((tag) => typeof tag === 'string' && tag.trim() !== '')
+              .slice(0, 3)
+              .map((tag) => tag.slice(0, 32))
+            : []
+          const icon = typeof value.icon === 'string' ? value.icon.slice(0, 6) : ''
+          if (tags.length > 0 || icon !== '') result[workspaceId] = { tags, icon }
+        }
+        return result
+      } catch {
+        return {}
+      }
+    }
+    const saveAppearances = (value) => {
+      try {
+        if (typeof localStorage === 'undefined') return
+        localStorage.setItem(APPEARANCE_KEY, JSON.stringify(value))
+      } catch {
+        // Appearance preferences are best-effort browser state.
       }
     }
 
@@ -959,6 +1125,16 @@ window.__ModuleLoader__.load({
       },
       h('path', { d: 'M6 3.5 10.5 8 6 12.5' }),
     )
+    const IconTag = ({ size = 16 }) => h(
+      'svg',
+      {
+        width: size, height: size, viewBox: '0 0 16 16', fill: 'none',
+        'aria-hidden': true, focusable: 'false',
+        stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round',
+      },
+      h('path', { d: 'M2.2 2.2h5.2l6.4 6.4-5.2 5.2-6.4-6.4V2.2Z' }),
+      h('circle', { cx: 5, cy: 5, r: 1, fill: 'currentColor', stroke: 'none' }),
+    )
     const IconPlus = ({ size = 16 }) => h(
       'svg',
       {
@@ -1059,6 +1235,8 @@ window.__ModuleLoader__.load({
       const [deletingCardKey, setDeletingCardKey] = useState(null)
       const [deleteBusy, setDeleteBusy] = useState(false)
       const [deleteError, setDeleteError] = useState('')
+      const [appearances, setAppearances] = useState(loadAppearances)
+      const [tagStates, setTagStates] = useState({})
       const [now, setNow] = useState(() => Date.now())
 
       useEffect(() => {
@@ -1073,6 +1251,10 @@ window.__ModuleLoader__.load({
           collapsedGroups: Array.from(collapsedGroups),
         })
       }, [tab, selectedId, collapsedGroups])
+
+      useEffect(() => {
+        saveAppearances(appearances)
+      }, [appearances])
 
       const sectionScroller = useSectionScroller()
       const bindScrollerRef = sectionScroller && typeof sectionScroller.bindScrollerRef === 'function'
@@ -1212,6 +1394,13 @@ window.__ModuleLoader__.load({
       const selectedProject = useMemo(() => (
         projectEntries.find((entry) => entry.id === selectedId) || projectEntries[0] || null
       ), [projectEntries, selectedId])
+      const selectedTagState = selectedProject && !selectedProject.synthetic
+        ? tagStates[selectedProject.id] || null
+        : null
+      const selectedTagBusy = !!(selectedTagState && selectedTagState.busy)
+      const selectedTagError = selectedTagState && typeof selectedTagState.error === 'string'
+        ? selectedTagState.error
+        : ''
 
       const groups = useMemo(() => {
         const map = new Map()
@@ -1342,11 +1531,41 @@ window.__ModuleLoader__.load({
         setTab(next)
         if (next === 'projects') clearInlineForms()
       }
+      const setTagStateFor = (workspaceId, value) => {
+        setTagStates((previous) => ({ ...previous, [workspaceId]: value }))
+      }
       const selectProject = (project) => {
         pendingTabFocusRef.current = 'sessions'
         setSelectedId(project.id)
         setTab('sessions')
         clearInlineForms()
+      }
+      const generateTags = async () => {
+        if (!selectedProject || selectedProject.synthetic) return
+        const workspaceId = selectedProject.workspaceId
+        if (tagStates[workspaceId] && tagStates[workspaceId].busy) return
+        setTagStateFor(workspaceId, { busy: true, error: '' })
+        try {
+          const result = await requestTagScan(workspaceId)
+          const tags = Array.isArray(result.tags)
+            ? result.tags
+              .filter((tag) => typeof tag === 'string' && tag.trim() !== '')
+              .slice(0, 3)
+            : []
+          if (tags.length === 0) {
+            setTagStateFor(workspaceId, { busy: false, error: t('tags.noLanguage') })
+            return
+          }
+          const icon = typeof result.icon === 'string' ? result.icon.slice(0, 6) : ''
+          setAppearances((previous) => ({
+            ...previous,
+            [workspaceId]: { tags, icon },
+          }))
+          setTagStateFor(workspaceId, { busy: false, error: '' })
+        } catch (error) {
+          console.warn('[dsh-project-manager] language tag scan failed:', error)
+          setTagStateFor(workspaceId, { busy: false, error: describeTagError(error, t) })
+        }
       }
       const onPlus = () => {
         if (tab === 'projects') {
@@ -1754,6 +1973,9 @@ window.__ModuleLoader__.load({
         const countLabel = project.sessionIds.length === 1
           ? t('project.sessionCountOne')
           : t('project.sessionCount', { count: project.sessionIds.length })
+        const appearance = project.synthetic ? null : appearances[project.id] || null
+        const appearanceTags = appearance && Array.isArray(appearance.tags) ? appearance.tags : []
+        const appearanceIcon = appearance && typeof appearance.icon === 'string' ? appearance.icon : ''
         const menuTarget = project.synthetic
           ? undefined
           : {
@@ -1803,7 +2025,11 @@ window.__ModuleLoader__.load({
                   'data-synthetic': project.synthetic ? 'true' : undefined,
                   'aria-hidden': true,
                 },
-                h(project.synthetic ? IconChat : IconFolder, { size: 16 }),
+                project.synthetic
+                  ? h(IconChat, { size: 16 })
+                  : appearanceIcon !== ''
+                    ? h('span', { className: 'pm-lang-badge' }, appearanceIcon)
+                    : h(IconFolder, { size: 16 }),
               ),
               h(
                 'span',
@@ -1822,6 +2048,21 @@ window.__ModuleLoader__.load({
                 h(
                   'span',
                   { className: 'pm-card-meta' },
+                  appearanceTags.length > 0
+                    ? h(
+                      'span',
+                      { className: 'pm-tag-row' },
+                      appearanceTags.map((tag, index) => h(
+                        'span',
+                        {
+                          key: `${tag}:${index}`,
+                          className: 'pm-tag-chip',
+                          title: tag,
+                        },
+                        tag,
+                      )),
+                    )
+                    : null,
                   h('span', null, countLabel),
                   liveCount > 0
                     ? h(
@@ -2023,6 +2264,13 @@ window.__ModuleLoader__.load({
           )
         }
         const project = selectedProject
+        const projectAppearance = project.synthetic ? null : appearances[project.id] || null
+        const projectTags = projectAppearance && Array.isArray(projectAppearance.tags)
+          ? projectAppearance.tags
+          : []
+        const projectIcon = projectAppearance && typeof projectAppearance.icon === 'string'
+          ? projectAppearance.icon
+          : ''
         const emptyContent = sessionsPhase === 'pending'
           ? h('div', { className: 'pm-empty' }, h('span', null, t('common.loading')))
           : renderEmpty({
@@ -2043,9 +2291,38 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'pm-session-project' },
-              h('div', { className: 'pm-session-project-title', title: project.title }, project.title),
+              h(
+                'div',
+                { className: 'pm-session-title-row' },
+                projectIcon !== ''
+                  ? h(
+                    'span',
+                    {
+                      className: 'pm-session-lang',
+                      title: projectTags[0] || undefined,
+                    },
+                    projectIcon,
+                  )
+                  : null,
+                h('div', { className: 'pm-session-project-title', title: project.title }, project.title),
+              ),
               project.path
                 ? h('div', { className: 'pm-session-path', title: project.path }, project.path)
+                : null,
+              projectTags.length > 0
+                ? h(
+                  'div',
+                  { className: 'pm-tag-row pm-session-tags' },
+                  projectTags.map((tag, index) => h(
+                    'span',
+                    {
+                      key: `${tag}:${index}`,
+                      className: 'pm-tag-chip',
+                      title: tag,
+                    },
+                    tag,
+                  )),
+                )
                 : null,
             ),
           ),
@@ -2092,6 +2369,9 @@ window.__ModuleLoader__.load({
       }
 
       const plusLabel = onPlusLabel()
+      const tagLabel = selectedTagBusy && selectedProject
+        ? t('tags.generatingNamed', { title: selectedProject.title })
+        : t('tags.generate')
 
       return h(
         React.Fragment,
@@ -2117,6 +2397,21 @@ window.__ModuleLoader__.load({
             h(
               'button',
               {
+                type: 'button',
+                className: 'pm-icon-btn',
+                title: tagLabel,
+                'aria-label': tagLabel,
+                'aria-busy': selectedTagBusy ? 'true' : undefined,
+                disabled: selectedTagBusy || !selectedProject || selectedProject.synthetic,
+                onClick: generateTags,
+              },
+              selectedTagBusy
+                ? h('span', { className: 'pm-spinner', 'aria-hidden': true })
+                : h(IconTag, { size: 16 }),
+            ),
+            h(
+              'button',
+              {
                 ref: plusButtonRef,
                 type: 'button',
                 className: 'pm-icon-btn',
@@ -2128,6 +2423,13 @@ window.__ModuleLoader__.load({
               h(IconPlus, { size: 16 }),
             ),
           ),
+          selectedTagError
+            ? h(
+              'div',
+              { className: 'pm-tag-notice' },
+              h('p', { className: 'pm-error-banner', role: 'alert' }, selectedTagError),
+            )
+            : null,
           h(
             'div',
             {
