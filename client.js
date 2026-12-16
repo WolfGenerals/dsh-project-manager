@@ -21,6 +21,7 @@ window.__ModuleLoader__.load({
     const UNGROUPED_ID = '__ungrouped__'
     const UNGROUPED_GROUP = '__ungrouped_group__'
     const RECENT_GROUP = '__recent_group__'
+    const ALL_GROUP = '__all_group__'
     const RECENT_PROJECT_LIMIT = 5
     const DEFAULT_WORKSPACE_TITLE = 'default-workspace'
     const EMPTY_MAP = new Map()
@@ -54,6 +55,10 @@ window.__ModuleLoader__.load({
       'group.uncategorized': 'Other',
       'group.ungrouped': 'Ungrouped',
       'group.recent': 'Recent projects',
+      'group.all': 'All projects',
+      'grouping.folder': 'By parent folder',
+      'grouping.recentAll': 'Recent and all projects',
+      'grouping.switch': 'Grouping: {mode} (click to switch)',
       'session.new': 'New session',
       'session.untitled': 'Untitled',
       'session.switchCurrent': 'Switch to current project',
@@ -131,6 +136,10 @@ window.__ModuleLoader__.load({
       'group.uncategorized': '其他',
       'group.ungrouped': '未分组',
       'group.recent': '最近项目',
+      'group.all': '全部项目',
+      'grouping.folder': '按上级文件夹',
+      'grouping.recentAll': '最近项目与全部项目',
+      'grouping.switch': '分组方式：{mode}（点击切换）',
       'session.new': '新会话',
       'session.untitled': '未命名',
       'session.switchCurrent': '切换到当前项目',
@@ -945,7 +954,12 @@ window.__ModuleLoader__.load({
       return baseNameOf(dir) || dir
     }
 
-    const emptyUiState = { tab: 'projects', selectedProjectId: null, collapsedGroups: [] }
+    const emptyUiState = {
+      tab: 'projects',
+      selectedProjectId: null,
+      collapsedGroups: [],
+      grouping: 'folder',
+    }
     const loadUiState = () => {
       try {
         if (typeof localStorage === 'undefined') return { ...emptyUiState }
@@ -961,7 +975,10 @@ window.__ModuleLoader__.load({
         const collapsedGroups = parsed && Array.isArray(parsed.collapsedGroups)
           ? parsed.collapsedGroups.filter((value) => typeof value === 'string')
           : []
-        return { tab, selectedProjectId, collapsedGroups }
+        const grouping = parsed && (parsed.grouping === 'folder' || parsed.grouping === 'recentAll')
+          ? parsed.grouping
+          : 'folder'
+        return { tab, selectedProjectId, collapsedGroups, grouping }
       } catch {
         return { ...emptyUiState }
       }
@@ -1225,6 +1242,7 @@ window.__ModuleLoader__.load({
       const [collapsedGroups, setCollapsedGroups] = useState(
         () => new Set(initialUi.collapsedGroups),
       )
+      const [grouping, setGrouping] = useState(initialUi.grouping || 'folder')
 
       const [addOpen, setAddOpen] = useState(false)
       const [addPath, setAddPath] = useState('')
@@ -1254,8 +1272,9 @@ window.__ModuleLoader__.load({
           tab,
           selectedProjectId: selectedId,
           collapsedGroups: Array.from(collapsedGroups),
+          grouping,
         })
-      }, [tab, selectedId, collapsedGroups])
+      }, [tab, selectedId, collapsedGroups, grouping])
 
       useEffect(() => {
         saveAppearances(appearances)
@@ -1423,26 +1442,47 @@ window.__ModuleLoader__.load({
           }
           group.projects.push(project)
         }
-        const result = Array.from(map.values())
-        for (const group of result) {
+        const folderGroups = Array.from(map.values())
+        for (const group of folderGroups) {
           group.projects.sort((left, right) => right.lastActivityAt - left.lastActivityAt)
         }
-        const recentProjects = projectEntries
+        const ungroupedGroup = folderGroups.find((group) => group.key === UNGROUPED_GROUP) || null
+        const realProjects = projectEntries
           .filter((project) => !project.synthetic)
           .slice()
           .sort((left, right) => right.lastActivityAt - left.lastActivityAt)
-          .slice(0, RECENT_PROJECT_LIMIT)
-        if (recentProjects.length > 0) {
-          result.unshift({
+        const recentProjects = realProjects.slice(0, RECENT_PROJECT_LIMIT)
+        const recentGroup = recentProjects.length > 0
+          ? {
             key: RECENT_GROUP,
             label: t('group.recent'),
             fullPath: '',
             pinned: true,
             projects: recentProjects,
-          })
+          }
+          : null
+        if (grouping === 'recentAll') {
+          const result = []
+          if (recentGroup) result.push(recentGroup)
+          if (realProjects.length > 0) {
+            result.push({
+              key: ALL_GROUP,
+              label: t('group.all'),
+              fullPath: '',
+              projects: realProjects,
+            })
+          }
+          if (ungroupedGroup) result.push(ungroupedGroup)
+          return result
         }
+        const result = []
+        if (recentGroup) result.push(recentGroup)
+        for (const group of folderGroups) {
+          if (group.key !== UNGROUPED_GROUP) result.push(group)
+        }
+        if (ungroupedGroup) result.push(ungroupedGroup)
         return result
-      }, [projectEntries, t])
+      }, [projectEntries, grouping, t])
 
       const orderedSessionIds = useMemo(() => {
         if (!selectedProject) return []
@@ -1472,14 +1512,14 @@ window.__ModuleLoader__.load({
         activeMenuCardRef.current = null
         const project = projectEntries.find((entry) => !entry.synthetic && entry.id === workspaceId)
         if (!project) return
-        const folderKey = groupKeyOf(project.path)
+        const fallbackGroupKey = grouping === 'recentAll' ? ALL_GROUP : groupKeyOf(project.path)
         let cardKey = originKey
         if (typeof cardKey !== 'string' || !cardKey.endsWith(`::${workspaceId}`)) {
-          cardKey = `${folderKey}::${project.id}`
+          cardKey = `${fallbackGroupKey}::${project.id}`
           setCollapsedGroups((previous) => {
-            if (!previous.has(folderKey)) return previous
+            if (!previous.has(fallbackGroupKey)) return previous
             const next = new Set(previous)
-            next.delete(folderKey)
+            next.delete(fallbackGroupKey)
             return next
           })
         }
@@ -1535,6 +1575,10 @@ window.__ModuleLoader__.load({
       const chooseTab = (next) => {
         setTab(next)
         if (next === 'projects') clearInlineForms()
+      }
+      const toggleGrouping = () => {
+        clearInlineForms()
+        setGrouping((current) => (current === 'folder' ? 'recentAll' : 'folder'))
       }
       const setTagStateFor = (workspaceId, value) => {
         setTagStates((previous) => ({ ...previous, [workspaceId]: value }))
@@ -2388,6 +2432,10 @@ window.__ModuleLoader__.load({
       const tagLabel = selectedTagBusy && selectedProject
         ? t('tags.generatingNamed', { title: selectedProject.title })
         : t('tags.generate')
+      const groupingModeLabel = grouping === 'folder'
+        ? t('grouping.folder')
+        : t('grouping.recentAll')
+      const groupingLabel = t('grouping.switch', { mode: groupingModeLabel })
 
       return h(
         React.Fragment,
@@ -2410,6 +2458,19 @@ window.__ModuleLoader__.load({
               },
               renderTabButton('projects', t('tab.projects'), projectsTabRef),
               renderTabButton('sessions', t('tab.sessions'), sessionsTabRef),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'pm-icon-btn',
+                title: groupingLabel,
+                'aria-label': groupingLabel,
+                onClick: toggleGrouping,
+              },
+              grouping === 'folder'
+                ? h(IconFolder, { size: 16 })
+                : h(IconGrid, { size: 16 }),
             ),
             h(
               'button',
