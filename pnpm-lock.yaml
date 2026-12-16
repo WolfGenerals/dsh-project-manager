@@ -8,11 +8,17 @@ importers:
 
   .:
     dependencies:
+      '@exuanbo/file-icons-js':
+        specifier: ^3.3.0
+        version: 3.3.0
       linguist-js:
         specifier: ^3.0.5
         version: 3.0.5
 
 packages:
+
+  '@exuanbo/file-icons-js@3.3.0':
+    resolution: {integrity: sha512-utn/kkeIhbfxJtn9ZDGXL1p8BtyUlgoDls3xGYIxk1FgNnMx6CqN2fBYeeAYIPL1O4nexWZ/2thssNwIMUqHKA==}
 
   argparse@2.0.1:
     resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
@@ -50,6 +56,8 @@ packages:
     engines: {node: '>= 8.0.0'}
 
 snapshots:
+
+  '@exuanbo/file-icons-js@3.3.0': {}
 
   argparse@2.0.1: {}
 

@@ -73,6 +73,11 @@ const loadLinguist = () => {
   if (!linguistPromise) linguistPromise = import('linguist-js')
   return linguistPromise
 }
+let fileIconsPromise = null
+const loadFileIcons = () => {
+  if (!fileIconsPromise) fileIconsPromise = import('@exuanbo/file-icons-js')
+  return fileIconsPromise
+}
 
 const messageOf = (error) => (
   error && typeof error === 'object' && 'message' in error ? String(error.message) : String(error)
@@ -237,9 +242,23 @@ const scanProject = async (ctx, payload) => {
     }
   }
   const primary = preferred[0].name
+  let iconClass = ''
+  try {
+    const module = await loadFileIcons()
+    const icons = module && module.default
+    if (icons && typeof icons.getClass === 'function') {
+      const classes = await icons.getClass(primary, { color: false })
+      const joined = Array.isArray(classes) ? classes.join(' ') : String(classes || '')
+      if (joined !== '' && !joined.split(/\s+/).includes('default-icon')) iconClass = joined
+    }
+  } catch (error) {
+    fileIconsPromise = null
+    console.warn('[dsh-project-manager] file-icons-js lookup failed:', error)
+  }
   return {
     tags,
     icon: languageCode(primary),
+    iconClass,
     primary,
   }
 }

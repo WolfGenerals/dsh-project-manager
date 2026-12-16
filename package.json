@@ -7,6 +7,7 @@
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
+    "./assets/*": "./lib/assets/*",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
@@ -14,6 +15,7 @@
     "index.js",
     "client.js",
     "cordis.patch.yml",
+    "lib/assets",
     "locale",
     "README.md",
     "icon.svg"
@@ -37,6 +39,7 @@
     }
   },
   "dependencies": {
+    "@exuanbo/file-icons-js": "^3.3.0",
     "linguist-js": "^3.0.5"
   }
 }
